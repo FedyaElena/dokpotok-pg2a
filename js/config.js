@@ -6,7 +6,7 @@ window.DP_CONFIG = {
   autoOpenAfterUpload: true,
   // Куда отправлять журнал действий (адрес Google Apps Script или другого сервиса).
   // Пусто = журнал хранится только в браузере (скачать: Ctrl+Shift+L).
-  logEndpoint: "https://script.google.com/macros/s/AKfycbwPop45jThYCopFk4TpnE8rBUVdC4CwcJUzXmS2CzIGpcH6U0yGF7mWcDLiXEhkDuqnPA/exec",
+  logEndpoint: "https://script.google.com/macros/s/AKfycbxT-MfnDNCXQWmxuBPLrCXEIxHdtt8FSbbhYfwdwt1Nw1UjFyCrd87skvL6DBH2jClRiQ/exec",
   // Параметр условия эксперимента ПГ2 в URL: ?c=a или ?c=b
   condParam: "c",
   // Название стенда (отображается в заголовке вкладки)
