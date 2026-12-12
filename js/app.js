@@ -334,7 +334,7 @@
       }
       var it = {
         id: 'u' + (state.nextId++), doc: doc, fileName: file.name, size: file.size, uploadedAt: nowStr(),
-        status: 'processing', rows: doc ? clone(doc.rows) : [], confirmed: false, edits: 0, openedAt: 0, sheetOpenedAt: 0
+        status: 'processing', rows: doc ? clone(doc.rows) : [], confirmed: false, edits: 0, openedAt: 0, sheetOpenedAt: 0, pdfFile: file
       };
       state.items.unshift(it);
       if (!firstItem) firstItem = it;
@@ -554,6 +554,85 @@
   render();
   Log.event('screen_view', { screen: 'intro' });
   goal('demo_open');
+
+
+  /* ------------------------------------------- источник значения в PDF */
+  var pdfCache = {};
+  function hidePdfHint() {
+    var el = $('#pdf-hint');
+    if (el) el.classList.remove('show');
+  }
+  function renderPdfPage(page, matches) {
+    var canvas = $('#pdf-hint-canvas');
+    if (!canvas) return;
+    var viewport = page.getViewport({ scale: 1.5 });
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    var ctx = canvas.getContext('2d');
+    page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+      matches.forEach(function (m) {
+        var t = window.pdfjsLib.Util.transform(viewport.transform, m.transform);
+        var x = t[4], y = t[5];
+        var w = (m.width || 8) * viewport.scale;
+        var h = (m.height || 12) * viewport.scale;
+        ctx.fillStyle = 'rgba(255, 77, 79, 0.22)';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#ff4d4f';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+      });
+      var panel = $('#pdf-hint');
+      if (panel) panel.classList.add('show');
+    });
+  }
+  function showPdfHint(it, rowIdx, col) {
+    var row = it.rows[rowIdx];
+    var qs = (row && row.find && row.find[col]) || [];
+    if (!qs.length || !it.pdfFile) { hidePdfHint(); return; }
+    var key = it.id;
+    function run(buf) {
+      if (!window.pdfjsLib) return;
+      window.pdfjsLib.getDocument({ data: buf }).promise.then(function (pdf) {
+        var found = false;
+        function tryPage(p) {
+          if (p > pdf.numPages) { if (!found) hidePdfHint(); return; }
+          pdf.getPage(p).then(function (page) {
+            page.getTextContent().then(function (tc) {
+              var matches = [];
+              tc.items.forEach(function (item) {
+                var t = item.str || '';
+                for (var i = 0; i < qs.length; i++) {
+                  if (qs[i] && t.indexOf(qs[i]) >= 0) { matches.push(item); break; }
+                }
+              });
+              if (matches.length) { found = true; renderPdfPage(page, matches); }
+              else tryPage(p + 1);
+            });
+          });
+        }
+        tryPage(1);
+      });
+    }
+    if (pdfCache[key]) run(pdfCache[key]);
+    else it.pdfFile.arrayBuffer().then(function (buf) { pdfCache[key] = buf; run(buf); });
+  }
+
+  document.addEventListener('mouseover', function (e) {
+    var c = e.target && e.target.closest ? e.target.closest('.cell') : null;
+    if (!c || !state.modal || state.modal.tab !== 'sheet' || state.modal.confirmed) return;
+    var tr = c.closest('tr');
+    var i = tr ? +tr.getAttribute('data-i') : -1;
+    var it = state.modal.id ? find(state.modal.id) : null;
+    if (it && i >= 0) showPdfHint(it, i, c.getAttribute('data-col'));
+  });
+  document.addEventListener('mouseout', function (e) {
+    var to = e.relatedTarget;
+    if (to && to.closest && to.closest('.cell')) return;
+    hidePdfHint();
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('[data-act="pdf-hint-close"]')) hidePdfHint();
+  });
 
   window.DP = { state: state, matchDoc: matchDoc };
 })();
