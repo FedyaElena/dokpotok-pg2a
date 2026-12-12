@@ -257,3 +257,11 @@ details[open] summary::before{transform:rotate(90deg)}
 @media (max-width:640px){.files{grid-template-columns:1fr}.login.intro{padding:20px}}
 
 .intro-wrap{padding-bottom:160px;align-content:start}
+
+/* ПГ2: панель «источник в счёте» при наведении на ячейку */
+.pdf-hint { position: fixed; right: 16px; bottom: 16px; width: 360px; max-height: 72vh; background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; box-shadow: 0 10px 34px rgba(0,0,0,.2); display: none; z-index: 1000; overflow: hidden; }
+.pdf-hint.show { display: block; }
+.pdf-hint-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-weight: 600; font-size: 13px; border-bottom: 1px solid #eef0f3; }
+.pdf-hint-close { border: 0; background: none; font-size: 18px; cursor: pointer; color: #667085; line-height: 1; }
+.pdf-hint-body { overflow: auto; max-height: calc(72vh - 40px); padding: 8px; background: #f7f8fa; }
+.pdf-hint-body canvas { width: 100%; height: auto; display: block; }
